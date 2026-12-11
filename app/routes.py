@@ -221,5 +221,5 @@ def api_analytics():
         "category": {"labels": category_labels, "values": category_values},
         "top": {"labels": top_labels, "values": top_values},
         "mix": {"labels": list(type_counts.keys()), "values": list(type_counts.values())},
-    })
+    })  
 
