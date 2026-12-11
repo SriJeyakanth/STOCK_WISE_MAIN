@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% block title %}Products · StockWise{% endblock %}{% block page_label %}Products{% endblock %}{% block content %}
+<div class="page-heading"><div><div class="eyebrow">YOUR CATALOGUE</div><h1>Products & master data</h1><p>Keep your product catalogue, categories and suppliers organised.</p></div><span class="count-chip">{{ products|length }} products</span></div>
+<div class="content-grid products-forms">
+  <section class="surface-card"><div class="section-heading"><div><div class="eyebrow">PRODUCT SETUP</div><h2>Add a product</h2></div><span class="section-icon">＋</span></div>
+    <form method="post" action="{{ url_for('main.add_product') }}" class="row g-3">
+      <div class="col-md-4"><label class="form-label">SKU</label><input class="form-control" name="sku" placeholder="e.g. PRD-001" required></div><div class="col-md-8"><label class="form-label">Product name</label><input class="form-control" name="name" placeholder="Enter product name" required></div>
+      <div class="col-md-4"><label class="form-label">Unit price (₹)</label><input class="form-control" name="unit_price" type="number" min="0" step=".01" placeholder="0.00" required></div><div class="col-md-4"><label class="form-label">Opening quantity</label><input class="form-control" name="quantity" type="number" min="0" value="0" required></div><div class="col-md-4"><label class="form-label">Reorder level</label><input class="form-control" name="reorder_level" type="number" min="0" value="5" required></div>
+      <div class="col-md-6"><label class="form-label">Category <span class="optional-label">OPTIONAL</span></label><select class="form-select" name="category_id"><option value="">Choose category</option>{% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div><div class="col-md-6"><label class="form-label">Supplier <span class="optional-label">OPTIONAL</span></label><select class="form-select" name="supplier_id"><option value="">Choose supplier</option>{% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+      <div class="col-12 form-actions"><button class="btn btn-primary">＋ Add product</button><span class="form-hint">SKU must be unique.</span></div>
+    </form>
+  </section>
+  <div class="stacked-forms"><section class="surface-card"><div class="section-heading"><div><div class="eyebrow">CLASSIFICATION</div><h2>Add category</h2></div><span class="section-icon">◇</span></div><form method="post" action="{{ url_for('main.add_category') }}" class="input-group"><input class="form-control" name="name" placeholder="Category name" required><button class="btn btn-secondary">Add</button></form></section>
+  <section class="surface-card"><div class="section-heading"><div><div class="eyebrow">VENDOR DIRECTORY</div><h2>Add supplier</h2></div><span class="section-icon">⌂</span></div><form method="post" action="{{ url_for('main.add_supplier') }}"><label class="form-label">Supplier name</label><input class="form-control mb-2" name="name" placeholder="Business or contact name" required><label class="form-label">Email <span class="optional-label">OPTIONAL</span></label><input class="form-control mb-2" name="email" type="email" placeholder="name@example.com"><label class="form-label">Phone <span class="optional-label">OPTIONAL</span></label><input class="form-control mb-3" name="phone" placeholder="Phone number"><button class="btn btn-secondary w-100">Add supplier</button></form></section></div>
+</div>
+<section class="surface-card mt-4"><div class="section-heading"><div><div class="eyebrow">INVENTORY DIRECTORY</div><h2>All products</h2></div><span class="count-chip">{{ products|length }} records</span></div><div class="table-responsive"><table class="table app-table table-hover align-middle"><thead><tr><th>SKU</th><th>PRODUCT</th><th>CATEGORY</th><th>SUPPLIER</th><th>UNIT PRICE</th><th>ON HAND</th><th>REORDER</th></tr></thead><tbody>{% for p in products %}<tr><td class="text-secondary">{{ p.sku }}</td><td><div class="product-cell"><span class="product-avatar">{{ p.name[:1]|upper }}</span><strong>{{ p.name }}</strong></div></td><td>{{ p.category.name if p.category else '—' }}</td><td>{{ p.supplier.name if p.supplier else '—' }}</td><td>₹{{ '%.2f'|format(p.unit_price) }}</td><td><strong>{{ p.quantity }}</strong></td><td>{{ p.reorder_level }}</td></tr>{% else %}<tr><td colspan="7"><div class="empty-state compact"><strong>No products added</strong><p>Add your first product using the form above.</p></div></td></tr>{% endfor %}</tbody>        </tbody>
+      </table>
+    </div>
+    
+    <!-- PAGINATION CONTROLS -->
+    <div class="pagination-wrapper mt-3 d-flex justify-content-between align-items-center">
+      <span class="text-secondary" style="font-size: 11px;">
+        Showing {{ pagination.items|length }} of {{ pagination.total }} products
+      </span>
+      <nav aria-label="Product pagination">
+        <ul class="pagination pagination-sm mb-0">
+          <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+            <a class="page-link dark-page-link" href="{{ url_for('main.products', page=pagination.prev_num) if pagination.has_prev else '#' }}">Previous</a>
+          </li>
+          {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if page_num %}
+              <li class="page-item {% if page_num == pagination.page %}active{% endif %}">
+                <a class="page-link dark-page-link" href="{{ url_for('main.products', page=page_num) }}">{{ page_num }}</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link dark-page-link">...</span></li>
+            {% endif %}
+          {% endfor %}
+          <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+            <a class="page-link dark-page-link" href="{{ url_for('main.products', page=pagination.next_num) if pagination.has_next else '#' }}">Next</a>
+          </li>
+        </ul>
+      </nav>
+    </div></div></section>
+{% endblock %}

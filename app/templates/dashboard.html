@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Overview · StockWise{% endblock %}
+{% block page_label %}Overview{% endblock %}
+
+{% block content %}
+<div class="page-heading">
+  <div>
+    <div class="eyebrow">YOUR BUSINESS AT A GLANCE</div>
+    <h1>Good to see you <span class="heading-spark">✦</span></h1>
+    <p>Here’s what’s happening with your inventory today.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('main.products') }}"><span class="btn-symbol">＋</span> Manage products</a>
+</div>
+
+<!-- KPI row -->
+<div class="stats-grid">
+  <section class="stat-card">
+    <div class="stat-top"><span class="stat-icon icon-gold">▦</span><span class="stat-kicker">CATALOGUE</span></div>
+    <div class="stat-value" id="kpi-products">{{ products|length }}</div>
+    <div class="stat-label">Total products</div>
+  </section>
+  <section class="stat-card">
+    <div class="stat-top"><span class="stat-icon icon-red">!</span><span class="stat-kicker">ATTENTION</span></div>
+    <div class="stat-value" id="kpi-low">{{ low_stock|length }}</div>
+    <div class="stat-label">Low-stock items</div>
+  </section>
+  <section class="stat-card">
+    <div class="stat-top"><span class="stat-icon icon-green">₹</span><span class="stat-kicker">CURRENT STOCK</span></div>
+    <div class="stat-value" id="kpi-value">₹{{ '%.2f'|format(stock_value) }}</div>
+    <div class="stat-label">Inventory value</div>
+  </section>
+  <section class="stat-card">
+    <div class="stat-top"><span class="stat-icon icon-green">↗</span><span class="stat-kicker">LAST 14 DAYS</span></div>
+    <div class="stat-value" id="kpi-sales">₹0.00</div>
+    <div class="stat-label">Sales revenue</div>
+  </section>
+</div>
+
+<!-- Main charts: trend + category donut -->
+<div class="charts-grid">
+  <section class="surface-card">
+    <div class="section-heading">
+      <div><div class="eyebrow">STOCK MOVEMENT</div><h2>Units in vs units out</h2></div>
+      <div style="display:flex;gap:14px;align-items:center">
+        <span class="legend-item"><span class="legend-swatch" style="background:var(--green)"></span> In</span>
+        <span class="legend-item"><span class="legend-swatch" style="background:var(--red)"></span> Out</span>
+        <span class="live-indicator">● 14 DAYS</span>
+      </div>
+    </div>
+    <div class="chart-wrap tall"><canvas id="trendChart"></canvas></div>
+  </section>
+
+  <section class="surface-card">
+    <div class="section-heading">
+      <div><div class="eyebrow">STOCK VALUE BY CATEGORY</div><h2>Where your value sits</h2></div>
+    </div>
+    <div class="chart-wrap"><canvas id="categoryChart"></canvas></div>
+  </section>
+</div>
+
+<!-- Secondary charts + watchlist / activity -->
+<div class="dash-grid">
+  <section class="surface-card">
+    <div class="section-heading">
+      <div><div class="eyebrow">TOP PRODUCTS</div><h2>Highest stock value</h2></div>
+      <span class="count-chip">Top 5</span>
+    </div>
+    <div class="chart-wrap small"><canvas id="topChart"></canvas></div>
+  </section>
+
+  <section class="surface-card">
+    <div class="section-heading">
+      <div><div class="eyebrow">MOVEMENT MIX</div><h2>By movement type</h2></div>
+    </div>
+    <div class="chart-wrap small"><canvas id="mixChart"></canvas></div>
+  </section>
+</div>
+
+<div class="dash-grid" style="margin-top:14px">
+  <section class="surface-card">
+    <div class="section-heading">
+      <div><div class="eyebrow">NEEDS YOUR ATTENTION</div><h2>Low-stock watchlist</h2></div>
+      <span class="count-chip">{{ low_stock|length }} items</span>
+    </div>
+    {% if low_stock %}
+    <div class="table-responsive">
+      <table class="table app-table align-middle">
+        <thead><tr><th>PRODUCT</th><th>SKU</th><th>ON HAND</th><th>REORDER AT</th><th>STATUS</th></tr></thead>
+        <tbody>
+          {% for p in low_stock %}
+          <tr>
+            <td><div class="product-cell"><span class="product-avatar">{{ p.name[:1]|upper }}</span><strong>{{ p.name }}</strong></div></td>
+            <td class="text-secondary">{{ p.sku }}</td>
+            <td><strong>{{ p.quantity }}</strong></td>
+            <td>{{ p.reorder_level }}</td>
+            <td><span class="status-tag {% if p.quantity == 0 %}status-danger{% else %}status-warning{% endif %}">{% if p.quantity == 0 %}Out of stock{% else %}Low stock{% endif %}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><span>✓</span><strong>All stocked up!</strong><p>No products are currently at or below their reorder level.</p></div>
+    {% endif %}
+  </section>
+
+  <section class="surface-card">
+    <div class="section-heading">
+      <div><div class="eyebrow">LATEST ACTIVITY</div><h2>Stock movements</h2></div>
+      <span class="live-indicator">● LIVE LOG</span>
+    </div>
+    {% for m in recent %}
+    <div class="activity-row">
+      <span class="activity-icon {% if m.quantity_change > 0 %}activity-in{% else %}activity-out{% endif %}">{% if m.quantity_change > 0 %}↓{% else %}↑{% endif %}</span>
+      <div class="activity-copy"><strong>{{ m.product.name }}</strong><small>{{ m.movement_type }} · {{ m.created_at.strftime('%d %b, %H:%M') }}</small></div>
+      <strong class="movement-qty {{ 'qty-positive' if m.quantity_change > 0 else 'qty-negative' }}">{{ '%+d'|format(m.quantity_change) }}</strong>
+    </div>
+    {% else %}
+    <div class="empty-state compact"><span>↗</span><strong>No activity yet</strong><p>Stock movements will appear here.</p></div>
+    {% endfor %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+{% endblock %}
